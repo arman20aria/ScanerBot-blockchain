@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi-Chain Crypto Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#090e18;--panel:#111b2b;--line:#26364d;--muted:#91a4bd;--blue:#53a8ff;--green:#28c58a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#172b48 0,transparent 35%),var(--bg);color:#e9f1fc;font:14px system-ui}
+header{padding:22px 5%;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:21px;margin:0}small,.muted{color:var(--muted)}main{max-width:1200px;margin:26px auto;padding:0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.card{background:linear-gradient(145deg,#142238,#0e1726);border:1px solid var(--line);border-radius:15px;padding:17px}
+.kpi{font-size:24px;font-weight:700;margin:8px 0}.tag{display:inline-block;border:1px solid #31577d;color:#8cc8ff;border-radius:20px;padding:4px 9px;font-size:11px}
+section{margin:20px 0}h2{font-size:16px}button,input,select{background:#0b1422;border:1px solid #30445e;color:#eaf2ff;border-radius:9px;padding:11px;font:inherit}
+button{background:#1769ad;border:0;cursor:pointer}button:hover{filter:brightness(1.15)}.row{display:flex;gap:8px;flex-wrap:wrap}.row input{flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:10px;border-bottom:1px solid var(--line)}.status{color:var(--green)}footer{padding:25px;color:var(--muted);text-align:center}
+</style></head>
+<body>
+<header><div><h1>◈ Multi-Chain Crypto Intelligence</h1><small>مرکز پایش و تحلیل چندشبکه‌ای</small></div><span class="tag" id="apiState">در حال اتصال...</span></header>
+<main>
+<section class="grid">
+ <div class="card"><small>وضعیت سرویس</small><div class="kpi status" id="health">...</div><small>API health check</small></div>
+ <div class="card"><small>BTC / USDT</small><div class="kpi" id="btc">—</div><small>داده عمومی بازار بایننس</small></div>
+ <div class="card"><small>حالت معاملات</small><div class="kpi">PAPER</div><small>اجرای سفارش واقعی غیرفعال</small></div>
+ <div class="card"><small>شبکه‌های تعریف‌شده</small><div class="kpi" id="chainCount">7</div><small>وضعیت اتصال در فهرست زیر</small></div>
+</section>
+<section class="card"><h2>اسکن توکن</h2><p class="muted">آدرس قرارداد را وارد کن. فعلاً جست‌وجوی داده بازار از DexScreener برای شبکه‌های EVM فعال است.</p>
+<div class="row"><select id="chain"><option value="bsc">BNB Smart Chain</option><option value="ethereum">Ethereum</option><option value="base">Base</option><option value="arbitrum">Arbitrum</option><option value="polygon">Polygon</option><option value="solana">Solana (در انتظار اتصال)</option><option value="ton">TON (در انتظار اتصال)</option></select><input id="address" placeholder="Token contract address"><button onclick="scan()">شروع اسکن</button></div>
+<pre id="scanResult" style="white-space:pre-wrap;overflow:auto;color:#a9c9eb"></pre></section>
+<section class="card"><h2>شبکه‌ها</h2><table><thead><tr><th>شبکه</th><th>خانواده</th><th>وضعیت</th></tr></thead><tbody id="chains"></tbody></table></section>
+<section class="card"><h2>کنترل ایمنی</h2><p class="status">● معاملات واقعی خاموش است</p><p class="muted">این نسخه فقط داده عمومی می‌خواند. کلید خصوصی، عبارت بازیابی یا کلید صرافی را در این صفحه وارد نکن.</p></section>
+</main><footer>نسخه اولیه 0.1.0 · داده‌ها ممکن است با تأخیر یا محدودیت API همراه باشند.</footer>
+<script>
+async function get(url){const r=await fetch(url);if(!r.ok)throw new Error(await r.text());return r.json()}
+async function init(){
+ try{await get('/health');health.textContent='Online';apiState.textContent='API متصل';}
+ catch(e){health.textContent='Offline';apiState.textContent='API قطع است'}
+ try{const p=await get('/api/market/price?symbol=BTCUSDT');btc.textContent='$'+Number(p.price).toLocaleString('en-US',{maximumFractionDigits:2})}
+ catch(e){btc.textContent='Unavailable'}
+ try{const d=await get('/api/chains');chainCount.textContent=d.items.length;chains.innerHTML=d.items.map(c=>`<tr><td>${c.name}</td><td>${c.family}</td><td>${c.status}</td></tr>`).join('')}
+ catch(e){chains.innerHTML='<tr><td colspan="3">خطا در دریافت شبکه‌ها</td></tr>'}
+}
+async function scan(){
+ const c=document.getElementById('chain').value,a=document.getElementById('address').value.trim(),out=document.getElementById('scanResult');
+ if(!a){out.textContent='ابتدا آدرس قرارداد را وارد کن.';return}
+ out.textContent='در حال دریافت داده...';
+ try{out.textContent=JSON.stringify(await get(`/api/scanner/token/${c}/${encodeURIComponent(a)}`),null,2)}
+ catch(e){out.textContent='اسکن انجام نشد: '+e.message}
+}
+init();setInterval(init,60000);
+</script></body></html>
